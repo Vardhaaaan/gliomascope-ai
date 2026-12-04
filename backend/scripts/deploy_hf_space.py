@@ -7,6 +7,7 @@ Usage:
 """
 
 import argparse
+import getpass
 import os
 import shutil
 import subprocess
@@ -62,6 +63,10 @@ def main() -> None:
         subprocess.run(["npm", "run", "build"], cwd=str(FRONTEND_DIR), check=True)
 
     token = args.token.strip() or None
+    if not token:
+        from huggingface_hub import get_token
+
+        token = get_token() or getpass.getpass("Paste Hugging Face Write token (input hidden): ").strip() or None
     api = HfApi(token=token)
     who = api.whoami()
     username = who["name"]
