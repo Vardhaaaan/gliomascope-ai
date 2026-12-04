@@ -93,11 +93,12 @@ def main() -> None:
         exist_ok=True,
     )
 
-    # Remove Dockerfile from earlier docker-SDK attempt if present
-    try:
-        api.delete_file(path_in_repo="Dockerfile", repo_id=space_id, repo_type="space")
-    except Exception:
-        pass
+    # Remove files from earlier docker-SDK attempt if present (.dockerignore excludes frontend/dist!)
+    for stale in ("Dockerfile", ".dockerignore"):
+        try:
+            api.delete_file(path_in_repo=stale, repo_id=space_id, repo_type="space")
+        except Exception:
+            pass
 
     env_vals = dotenv_values(BACKEND_DIR / ".env") if (BACKEND_DIR / ".env").exists() else {}
     gemini_key = (env_vals.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()

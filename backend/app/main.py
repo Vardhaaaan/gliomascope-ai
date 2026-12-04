@@ -323,6 +323,7 @@ FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "di
 
 
 def mount_frontend_spa(target_app: FastAPI) -> None:
+    logger.info("Mounting frontend SPA from %s (exists=%s)", FRONTEND_DIST, FRONTEND_DIST.is_dir())
     if not FRONTEND_DIST.is_dir():
         return
     assets_dir = FRONTEND_DIST / "assets"
