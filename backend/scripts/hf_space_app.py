@@ -99,8 +99,12 @@ async def _logging_lifespan(target_app):
 app.router.lifespan_context = _logging_lifespan
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT") or "7860")
-    print(f"Binding uvicorn on 0.0.0.0:{port}", flush=True)
+    port = int(os.getenv("HF_FORCE_PORT", "7860"))
+    print(
+        f"Binding uvicorn on 0.0.0.0:{port} "
+        f"(env PORT={os.getenv('PORT')}, GRADIO_SERVER_PORT={os.getenv('GRADIO_SERVER_PORT')})",
+        flush=True,
+    )
     try:
         uvicorn.run(app, host="0.0.0.0", port=port, log_level="info")
     except Exception:
