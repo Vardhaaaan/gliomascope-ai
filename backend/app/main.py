@@ -1,5 +1,6 @@
 """FastAPI application entrypoint for GliomaScope AI."""
 
+import os
 from pathlib import Path
 import io
 import logging
@@ -7,7 +8,7 @@ import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import time
-from typing import Optional
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -117,6 +118,25 @@ def health_check() -> HealthResponse:
     )
 
 
+def _default_analysis_runner(pil_img: Image.Image, mc_passes: int) -> Tuple[Dict[str, Any], str]:
+    with model_manager.lock:
+        result = run_full_analysis(
+            model=model_manager.model,
+            device=model_manager.device,
+            pil_image=pil_img,
+            mc_passes=mc_passes,
+        )
+    return result, str(model_manager.device)
+
+
+_analysis_runner: Callable[[Image.Image, int], Tuple[Dict[str, Any], str]] = _default_analysis_runner
+
+
+def set_analysis_runner(runner: Callable[[Image.Image, int], Tuple[Dict[str, Any], str]]) -> None:
+    global _analysis_runner
+    _analysis_runner = runner
+
+
 @app.post("/api/analyze", response_model=AnalysisResult)
 async def analyze_mri(
     file: UploadFile = File(...),
@@ -175,13 +195,7 @@ async def analyze_mri(
         raise HTTPException(status_code=400, detail=f"Invalid or corrupted image file: {exc}") from exc
 
     t0 = time.perf_counter()
-    with model_manager.lock:
-        result = run_full_analysis(
-            model=model_manager.model,
-            device=model_manager.device,
-            pil_image=pil_img,
-            mc_passes=cfg.MC_DROPOUT_PASSES,
-        )
+    result, device_used = _analysis_runner(pil_img, cfg.MC_DROPOUT_PASSES)
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
 
     analysis_id = uuid.uuid4().hex[:12]
@@ -192,7 +206,7 @@ async def analyze_mri(
         "session_id": sid,
         "filename": filename,
         "created_at": created_at,
-        "device_used": str(model_manager.device),
+        "device_used": device_used,
         "inference_time_ms": elapsed_ms,
         **result,
         "disclaimer": MEDICAL_DISCLAIMER,
@@ -306,17 +320,25 @@ def download_pdf_report(
 
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
-if FRONTEND_DIST.is_dir():
+
+
+def mount_frontend_spa(target_app: FastAPI) -> None:
+    if not FRONTEND_DIST.is_dir():
+        return
     assets_dir = FRONTEND_DIST / "assets"
     if assets_dir.is_dir():
-        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
+        target_app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="frontend-assets")
 
-    @app.get("/", include_in_schema=False)
-    @app.get("/{full_path:path}", include_in_schema=False)
+    @target_app.get("/", include_in_schema=False)
+    @target_app.get("/{full_path:path}", include_in_schema=False)
     def serve_frontend(full_path: str = ""):
-        if full_path.startswith("api/") or full_path == "api":
-            raise HTTPException(status_code=404, detail="API endpoint not found")
+        if full_path.startswith(("api/", "gradio/")) or full_path in {"api", "gradio"}:
+            raise HTTPException(status_code=404, detail="Not found")
         candidate = (FRONTEND_DIST / full_path).resolve()
         if full_path and candidate.is_file() and FRONTEND_DIST.resolve() in candidate.parents:
             return FileResponse(candidate)
         return FileResponse(FRONTEND_DIST / "index.html")
+
+
+if os.getenv("DEFER_FRONTEND_MOUNT") != "1":
+    mount_frontend_spa(app)

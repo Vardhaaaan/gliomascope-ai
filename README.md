@@ -150,9 +150,9 @@ npm run build
 
 ## Step 5: Deployment Options
 
-### Option A: Hugging Face Spaces (Free 16 GB RAM Docker Space)
+### Option A: Hugging Face Spaces (Free ZeroGPU Space)
 
-Hugging Face Spaces `cpu-basic` runs a single combined container (React frontend + FastAPI + PyTorch on port `7860`) using the root `Dockerfile`:
+Deploys the pre-built React UI (`frontend/dist`) + FastAPI backend mounted inside `sdk: gradio` (`app.py`) on Hugging Face's free **ZeroGPU** tier:
 
 1. Create a **Write** access token at [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens).
 2. Run the automated deployment script from `backend/`:

@@ -25,3 +25,4 @@ frontend/dist/
 .logs/
 *.app/
 Stop GliomaScope AI.command
+Share GliomaScope Online.command
