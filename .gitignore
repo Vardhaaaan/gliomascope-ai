@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+backend/.env
+frontend/.env
+
+# Model Weights & Uploaded Medical Images (never commit checkpoints or MRI scans)
+backend/weights/*.pt
+backend/weights/*.pth
+*.pt
+*.pth
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# OS / Editor / Runtime logs / Local macOS launchers
+.DS_Store
+.logs/
+*.app/
+Stop GliomaScope AI.command

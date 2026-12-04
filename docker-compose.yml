@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    environment:
+      - MODEL_CHECKPOINT_PATH=/app/weights/glioma_best.pt
+      - CORS_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost:8080
+    volumes:
+      - ./backend/weights:/app/weights:ro
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
