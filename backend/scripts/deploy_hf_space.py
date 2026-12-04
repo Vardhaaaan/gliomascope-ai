@@ -75,9 +75,11 @@ def main() -> None:
         repo_id=space_id,
         repo_type="space",
         space_sdk="docker",
+        space_hardware="cpu-basic",
         private=args.private,
         exist_ok=True,
     )
+    api.request_space_hardware(repo_id=space_id, hardware="cpu-basic")
 
     env_vals = dotenv_values(BACKEND_DIR / ".env") if (BACKEND_DIR / ".env").exists() else {}
     gemini_key = (env_vals.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
