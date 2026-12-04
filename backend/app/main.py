@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 
 from app.config import get_settings
-from app.ml.model import model_manager
+from app.ml.model import ensure_checkpoint, model_manager
 from app.ml.preprocessing import CLASSES, GLIOMA_THR
 from app.ml.trust import run_full_analysis
 from app.schemas import (
@@ -61,7 +61,16 @@ ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/jpg", "image/png"}
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     settings = get_settings()
+    dl_err = ensure_checkpoint(
+        settings.checkpoint_path,
+        download_url=settings.MODEL_DOWNLOAD_URL,
+        hf_repo=settings.HF_MODEL_REPO,
+        hf_filename=settings.HF_MODEL_FILENAME,
+        hf_token=settings.HF_TOKEN,
+    )
     model_manager.load(settings.checkpoint_path, settings.DEVICE)
+    if dl_err and not model_manager.loaded:
+        model_manager.load_error = dl_err
     yield
 
 

@@ -182,3 +182,18 @@ def test_api_endpoints_without_and_with_temp_checkpoint(tmp_path: Path, monkeypa
         assert r_chat.status_code == 503
 
     get_settings.cache_clear()
+
+
+def test_remote_checkpoint_url_and_noop_when_exists(tmp_path: Path):
+    from app.ml.model import ensure_checkpoint, resolve_remote_checkpoint_url
+
+    assert (
+        resolve_remote_checkpoint_url(hf_repo="Vardhaaaan/gliomascope-weights", hf_filename="glioma_best.pt")
+        == "https://huggingface.co/Vardhaaaan/gliomascope-weights/resolve/main/glioma_best.pt"
+    )
+    assert resolve_remote_checkpoint_url(download_url="https://example.com/a.pt") == "https://example.com/a.pt"
+
+    existing = tmp_path / "glioma_best.pt"
+    existing.write_bytes(b"ok")
+    assert ensure_checkpoint(existing, hf_repo="Vardhaaaan/gliomascope-weights") is None
+

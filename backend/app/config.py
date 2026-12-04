@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     APP_VERSION: str = "2.0.0"
 
     MODEL_CHECKPOINT_PATH: str = "weights/glioma_best.pt"
+    MODEL_DOWNLOAD_URL: str = ""
+    HF_MODEL_REPO: str = ""
+    HF_MODEL_FILENAME: str = "glioma_best.pt"
+    HF_TOKEN: str = ""
     DEVICE: str = "auto"
     MC_DROPOUT_PASSES: int = 30
 

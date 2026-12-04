@@ -1,0 +1,16 @@
+.git/
+.venv/
+backend/.venv/
+backend/.env
+backend/.pytest_cache/
+backend/weights/*.pt
+backend/weights/*.pth
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+.logs/
+*.app/
+Stop GliomaScope AI.command
+__pycache__/
+*.py[cod]
+.DS_Store

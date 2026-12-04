@@ -150,7 +150,20 @@ npm run build
 
 ## Step 5: Deployment Options
 
-### Option A: Docker Compose
+### Option A: Hugging Face Spaces (Free 16 GB RAM Docker Space)
+
+Hugging Face Spaces `cpu-basic` runs a single combined container (React frontend + FastAPI + PyTorch on port `7860`) using the root `Dockerfile`:
+
+1. Create a **Write** access token at [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens).
+2. Run the automated deployment script from `backend/`:
+   ```bash
+   cd backend
+   .venv/bin/pip install huggingface_hub
+   HF_TOKEN=hf_your_token_here .venv/bin/python scripts/deploy_hf_space.py --space-name gliomascope-ai
+   ```
+   This uploads `glioma_best.pt` to `<your-hf-user>/gliomascope-weights`, creates the Docker Space `<your-hf-user>/gliomascope-ai`, sets `HF_MODEL_REPO` and `GEMINI_API_KEY` automatically, and triggers the Space build.
+
+### Option B: Docker Compose
 
 Ensure `backend/weights/glioma_best.pt` and `backend/.env` exist, then run:
 
@@ -161,7 +174,7 @@ docker compose up --build
 - Frontend: `http://localhost:8080`
 - Backend API: `http://localhost:8000`
 
-### Option B: Render / Railway
+### Option C: Render / Railway
 
 1. **Backend Service** (`backend/`):
    - Build command: `pip install -r requirements.txt`

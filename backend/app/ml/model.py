@@ -55,6 +55,65 @@ def resolve_device(preference: str = "auto") -> torch.device:
     return torch.device("cpu")
 
 
+def resolve_remote_checkpoint_url(
+    download_url: str = "",
+    hf_repo: str = "",
+    hf_filename: str = "glioma_best.pt",
+) -> str:
+    """Resolve direct checkpoint download URL from MODEL_DOWNLOAD_URL or HF_MODEL_REPO."""
+    url = (download_url or "").strip()
+    if url:
+        return url
+    repo = (hf_repo or "").strip().strip("/")
+    fname = (hf_filename or "glioma_best.pt").strip().lstrip("/")
+    if repo:
+        return f"https://huggingface.co/{repo}/resolve/main/{fname}"
+    return ""
+
+
+def ensure_checkpoint(
+    checkpoint_path: Path,
+    download_url: str = "",
+    hf_repo: str = "",
+    hf_filename: str = "glioma_best.pt",
+    hf_token: str = "",
+) -> Optional[str]:
+    """Download glioma_best.pt once at startup if missing locally and remote URL/HF repo is configured."""
+    if checkpoint_path.exists():
+        return None
+
+    url = resolve_remote_checkpoint_url(download_url, hf_repo, hf_filename)
+    if not url:
+        return None
+
+    import httpx
+
+    checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = checkpoint_path.with_suffix(".pt.downloading")
+    headers = {}
+    token = (hf_token or "").strip()
+    if token and "huggingface.co" in url:
+        headers["Authorization"] = f"Bearer {token}"
+
+    logger.info("Downloading GliomaNet checkpoint from %s to %s", url, checkpoint_path)
+    try:
+        with httpx.Client(follow_redirects=True, timeout=300.0) as client:
+            with client.stream("GET", url, headers=headers) as resp:
+                resp.raise_for_status()
+                with open(tmp_path, "wb") as f:
+                    for chunk in resp.iter_bytes(chunk_size=1024 * 1024):
+                        f.write(chunk)
+        tmp_path.replace(checkpoint_path)
+        logger.info("Downloaded checkpoint to %s", checkpoint_path)
+        return None
+    except Exception as exc:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        err = f"Failed to download checkpoint from '{url}': {exc}"
+        logger.error(err)
+        return err
+
+
 class ModelManager:
     """Thread-safe singleton holding the loaded GliomaNet checkpoint."""
 
